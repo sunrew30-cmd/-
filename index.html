@@ -71,6 +71,7 @@
     .model-answer {white-space:pre-wrap;color:#344358;font-size:14px;line-height:1.55;margin-top:9px}
     .rating {display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}.rating .action{font-size:12px;padding:9px 10px}
     .rating .selected{box-shadow:0 0 0 2px #182638 inset}
+    .choice-list{display:grid;gap:9px;margin-top:16px}.choice-option{display:flex;align-items:flex-start;gap:10px;width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);text-align:left;line-height:1.45}.choice-option:before{content:'';width:18px;height:18px;flex:0 0 18px;border:2px solid #9aa9bb;border-radius:50%;margin-top:1px}.choice-option.selected{border-color:var(--blue);background:var(--blue2)}.choice-option.selected:before{border:5px solid var(--blue)}
     .hint {color:#79520e;background:#fff5e5;border-radius:12px;padding:11px 13px;margin:10px 0;font-size:14px}
     .empty {text-align:center;padding:28px 14px;background:#fff;border:1px dashed #ccd6e3;border-radius:18px;color:var(--muted)}
     .toast {position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%,20px);background:#1d2b3c;color:white;padding:10px 15px;border-radius:14px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:10}.toast.show{opacity:1;transform:translate(-50%,0)}
@@ -211,14 +212,14 @@
     function groupCard(subject,section,g,idx){
       var locked=!isUnlocked(subject,section,idx), done=g.filter(function(q){return stat(q).mastered;}).length;
       var first=g[0].number, last=g[g.length-1].number;
-      return '<article class="group'+(locked?' locked':'')+'"><div class="group-top"><div><h3>Группа '+(idx+1)+'</h3><span>Вопросы '+first+(last!==first?'–'+last:'')+'</span></div><span>'+done+'/'+g.length+' выучено'+(locked?' · закрыта':'')+'</span></div><div class="actions"><button class="action secondary" data-action="open-group" data-section="'+section+'" data-group="'+idx+'" '+(locked?'disabled':'')+'>Открыть</button><button class="action light" data-action="group-test" data-section="'+section+'" data-group="'+idx+'" '+(locked?'disabled':'')+'>Письменный тест</button></div></article>';
+      return '<article class="group'+(locked?' locked':'')+'"><div class="group-top"><div><h3>Группа '+(idx+1)+'</h3><span>Вопросы '+first+(last!==first?'–'+last:'')+'</span></div><span>'+done+'/'+g.length+' выучено'+(locked?' · закрыта':'')+'</span></div><div class="actions"><button class="action secondary" data-action="open-group" data-section="'+section+'" data-group="'+idx+'" '+(locked?'disabled':'')+'>Открыть</button><button class="action light" data-action="group-test" data-section="'+section+'" data-group="'+idx+'" '+(locked?'disabled':'')+'>Письменно</button><button class="action light" data-action="group-choice-test" data-section="'+section+'" data-group="'+idx+'" '+(locked?'disabled':'')+'>Выбрать ответ</button></div></article>';
     }
     function renderSubject(subjectId){
       activeSubject=subjects.find(function(s){return s.id===subjectId;}); if(!activeSubject)return renderHome();
       var s=activeSubject, html='<div class="toolbar"><button class="back" data-action="home" aria-label="Назад">‹</button><span class="eyebrow">Предмет</span></div>';
       html+='<h1>'+esc(s.name)+'</h1><div class="exam-card"><div><strong>Экзамен</strong><small>'+dateLabel(s.examDate)+'</small></div><div class="days">'+countdown(s.examDate)+'</div></div>';
       html+='<div class="stats"><div class="stat"><b>'+percent(s)+'%</b><span>готовность по предмету</span></div><div class="stat"><b>'+masteredCount(s)+' / '+s.items.length+'</b><span>вопросов выучено</span></div></div>';
-      html+='<div class="actions"><button class="action" data-action="full-test">Пробный экзамен · написать ответы</button><button class="action warning" data-action="review">Повторить сложные</button></div>';
+      html+='<div class="actions"><button class="action" data-action="full-test">Пробный экзамен · написать ответы</button><button class="action secondary" data-action="full-choice-test">Пробный экзамен · выбрать ответы</button><button class="action warning" data-action="review">Повторить сложные</button></div>';
       ['theory','practice'].forEach(function(section){
         var items=bySection(s,section); if(!items.length)return;
         html+='<div class="section-title"><div><h2>'+(section==='theory'?'Теория':'Практические задания')+'</h2><p>'+items.length+' вопросов, по 7 в группе</p></div></div><div class="group-list">';
@@ -233,7 +234,7 @@
       var html='<div class="toolbar"><button class="back" data-action="subject" data-id="'+subject.id+'">‹</button><span class="eyebrow">Группа '+(idx+1)+'</span></div>';
       html+='<h1>'+esc(subject.name)+'</h1><p class="lead">'+(section==='theory'?'Вопросы и ответы для записи и повторения.':'Практические задания с планом выполнения.')+'</p>';
       g.forEach(function(q,i){html+='<article class="question-card"><div class="eyebrow">Вопрос '+q.number+' · '+(i+1)+' из '+g.length+'</div><div class="qtext">'+esc(q.question)+'</div><div class="answer">'+esc(q.answer)+'</div></article>';});
-      html+='<div class="actions"><button class="action" data-action="study-group">Учить по одному</button><button class="action secondary" data-action="group-test" data-section="'+section+'" data-group="'+idx+'">Тест по группе</button></div>';
+      html+='<div class="actions"><button class="action" data-action="study-group">Учить по одному</button><button class="action secondary" data-action="group-test" data-section="'+section+'" data-group="'+idx+'">Письменно</button><button class="action light" data-action="group-choice-test" data-section="'+section+'" data-group="'+idx+'">Выбрать ответ</button></div>';
       app.innerHTML=html;
     }
 
@@ -274,19 +275,44 @@
       var st=stat(q); st.streak=0; st.mastered=false; st.mistakes=(st.mistakes||0)+1; st.needsReview=true; st.nextReviewAt=Date.now(); save();
     }
 
-    function startTest(items,mode){
-      test={items:items.slice(),mode:mode,index:0,typed:[],ratings:{}};
+    function answerOption(value){var s=String(value||'').trim();var first=s.split(/(?<=[.!?])\s/)[0];if(first.length>=45)s=first;if(s.length>210)s=s.slice(0,207).replace(/\s+\S*$/,'')+'…';return s;}
+    function makeChoices(q,index){
+      var pool=activeSubject.items.filter(function(other){return other.id!==q.id&&other.answer!==q.answer;});
+      var correct=answerOption(q.answer),choices=[{text:correct,correct:true}],used={};used[correct]=true;
+      for(var k=0;k<pool.length&&choices.length<4;k++){var candidate=answerOption(pool[(index*5+k*7)%pool.length].answer);if(!used[candidate]){used[candidate]=true;choices.push({text:candidate,correct:false});}}
+      for(var n=choices.length-1;n>0;n--){var j=Math.floor(Math.random()*(n+1)),temp=choices[n];choices[n]=choices[j];choices[j]=temp;}
+      return choices;
+    }
+    function startTest(items,mode,kind){
+      test={items:items.slice(),mode:mode,kind:kind||'written',index:0,typed:[],ratings:{},selected:null,choices:[]};
+      if(test.kind==='choice')test.choices=test.items.map(makeChoices);
       renderTest();
     }
     function renderTest(){
       if(!test)return;
+      if(test.kind==='choice')return renderChoiceTest();
       if(test.index>=test.items.length)return renderTestReview();
       var q=test.items[test.index], total=test.items.length;
       var html='<div class="toolbar"><button class="back" data-action="subject" data-id="'+activeSubject.id+'">‹</button><span class="eyebrow">'+(test.mode==='full'?'Пробный экзамен':test.mode==='review'?'Повторение':'Письменный тест')+'</span></div>';
-      html+='<div class="test-label"><span>Вопрос '+(test.index+1)+' из '+total+'</span><span>Можно кратко: главное — верно передать смысл</span></div><div class="meter"><i style="width:'+Math.round((test.index/total)*100)+'%"></i></div>';
-      html+='<article class="question-card"><div class="eyebrow">Формулировка из списка · № '+q.number+'</div><div class="qtext">'+esc(q.question)+'</div><textarea id="test-answer" class="textarea" placeholder="Кратко напиши главную мысль своими словами..."></textarea><div class="actions"><button class="action" data-action="test-next">Сохранить и дальше</button></div></article>';
+      html+='<div class="test-label"><span>Вопрос '+(test.index+1)+' из '+total+'</span><span>Можно ответить не дословно — важны смысл и ключевые факты</span></div><div class="meter"><i style="width:'+Math.round((test.index/total)*100)+'%"></i></div>';
+      html+='<article class="question-card"><div class="eyebrow">Формулировка из списка · № '+q.number+'</div><div class="qtext">'+esc(q.question)+'</div><textarea id="test-answer" class="textarea" placeholder="Напиши примерный ответ своими словами. Главное — передай смысл..."></textarea><div class="actions"><button class="action" data-action="test-next">Сохранить и дальше</button></div></article>';
       app.innerHTML=html;
       var ta=document.getElementById('test-answer'); if(ta)ta.focus({preventScroll:true});
+    }
+    function renderChoiceTest(){
+      if(test.index>=test.items.length)return finishChoiceTest();
+      var q=test.items[test.index],options=test.choices[test.index],html='<div class="toolbar"><button class="back" data-action="subject" data-id="'+activeSubject.id+'">‹</button><span class="eyebrow">Тест с выбором ответа</span></div>';
+      html+='<div class="test-label"><span>Вопрос '+(test.index+1)+' из '+test.items.length+'</span><span>Выбери один вариант</span></div><div class="meter"><i style="width:'+Math.round((test.index/test.items.length)*100)+'%"></i></div>';
+      html+='<article class="question-card"><div class="eyebrow">Формулировка из списка · № '+q.number+'</div><div class="qtext">'+esc(q.question)+'</div><div class="choice-list">';
+      options.forEach(function(option,i){html+='<button class="choice-option'+(test.selected===i?' selected':'')+'" data-action="choice-select" data-option="'+i+'">'+esc(option.text)+'</button>';});
+      html+='</div><div class="actions"><button class="action" data-action="choice-next" '+(test.selected===null?'disabled':'')+'>Ответить и дальше</button></div></article>';app.innerHTML=html;
+    }
+    function finishChoiceTest(){
+      var good=0,missed=[];test.items.forEach(function(q,i){if(test.typed[i]){good++;setCorrect(q);state.stats.correctStreak=(state.stats.correctStreak||0)+1;}else{setMiss(q);missed.push({q:q,answer:test.choices[i].find(function(o){return o.correct;}).text,selected:test.choices[i][test.ratings[i]].text});state.stats.correctStreak=0;}});
+      state.stats.tests=(state.stats.tests||0)+1;recordStudyDay();save();unlock('first_test','Первый тест');checkAchievements(activeSubject);
+      var s=activeSubject,html='<div class="toolbar"><button class="back" data-action="subject" data-id="'+s.id+'">‹</button><span class="eyebrow">Результат теста</span></div><h1>'+good+' из '+test.items.length+'</h1><p class="lead">'+(missed.length?'Ошибки добавлены в повторение.':'Отлично, все ответы верны!')+'</p>';
+      missed.forEach(function(item){html+='<article class="review-item"><h3>'+esc(item.q.question)+'</h3><p class="user-answer">Твой вариант: '+esc(item.selected)+'</p><p class="model-answer"><b>Правильный ответ:</b> '+esc(item.answer)+'</p></article>';});
+      html+='<div class="actions"><button class="action" data-action="subject" data-id="'+s.id+'">Продолжить подготовку</button><button class="action light" data-action="home">Главное меню</button></div>';app.innerHTML=html;test=null;
     }
     function renderTestReview(){
       var html='<div class="toolbar"><button class="back" data-action="subject" data-id="'+activeSubject.id+'">‹</button><span class="eyebrow">Самопроверка</span></div><h1>Сверь ответы</h1><p class="lead">Краткий ответ засчитывай, если передал главную мысль и важные факты. Сравни с образцом и оцени себя.</p>';
@@ -335,7 +361,12 @@
         var items=groups(bySection(activeSubject,b.dataset.section))[Number(b.dataset.group)];
         return startTest(items,'group');
       }
+      if(a==='group-choice-test'){
+        var choiceItems=groups(bySection(activeSubject,b.dataset.section))[Number(b.dataset.group)];
+        return startTest(choiceItems,'group','choice');
+      }
       if(a==='full-test')return startTest(allItems(activeSubject),'full');
+      if(a==='full-choice-test')return startTest(allItems(activeSubject),'full','choice');
       if(a==='review'){
         var due=dueItems(activeSubject);
         if(!due.length){showToast('Пока нет вопросов для повторения');return;}
@@ -345,6 +376,11 @@
         var ta=document.getElementById('test-answer'),value=ta?ta.value.trim():'';
         if(!value){showToast('Напиши ответ, даже если пока не уверен');return;}
         recordStudyDay();test.typed.push(value);test.index++;state.stats.writtenAnswers=(state.stats.writtenAnswers||0)+1;save();unlock('first_written','Первый ответ');return renderTest();
+      }
+      if(a==='choice-select'){test.selected=Number(b.dataset.option);return renderChoiceTest();}
+      if(a==='choice-next'){
+        if(test.selected===null)return;
+        var chosen=test.choices[test.index][test.selected];test.ratings[test.index]=test.selected;test.typed[test.index]=!!chosen.correct;test.index++;test.selected=null;return renderChoiceTest();
       }
       if(a==='test-rate'){
         var idx=Number(b.dataset.index), grade=b.dataset.grade;
